@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Voting Pemateri</title>
+  <style>
+    body { 
+      font-family: Arial; 
+      text-align: center; 
+      background: linear-gradient(to right, #e3f2fd, #bbdefb);
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      margin: 20px auto;
+      width: 80%;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    .hidden { display: none; }
+
+    button {
+      margin: 5px;
+      padding: 10px 15px;
+      border: none;
+      border-radius: 8px;
+      background: #2196f3;
+      color: white;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #1976d2;
+    }
+
+    button:disabled {
+      background: #90caf9;
+      cursor: not-allowed;
+    }
+
+    input {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Voting Pemateri Presentasi</h1>
+
+<div id="login" class="card">
+  <h3>Masukkan Nama</h3>
+  <input type="text" id="nama" placeholder="Nama kamu">
+  <br><br>
+  <button onclick="masuk()">Masuk</button>
+</div>
+
+<div id="timerSection" class="hidden card">
+  <h3>Voting dibuka dalam:</h3>
+  <h2 id="timer"></h2>
+</div>
+
+<div id="voting" class="hidden card">
+  <h3>Pilih satu materi:</h3>
+  <div id="opsi"></div>
+</div>
+
+<div id="hasil" class="hidden card">
+  <h2>Hasil Voting</h2>
+  <ul id="hasilList"></ul>
+</div>
+
+<script>
+let namaUser = "";
+
+// FIX TIMEZONE (WIB = UTC+7)
+let waktuBuka = new Date("2026-04-09T08:00:00+08:00").getTime();
+
+let data = [
+  {id:1, text:"Pemateri 1: 2.1 - 2.2", dipilih:false, oleh:""},
+  {id:2, text:"Pemateri 2: 2.3 - 2.4", dipilih:false, oleh:""},
+  {id:3, text:"Pemateri 3: 2.5 - 2.6", dipilih:false, oleh:""},
+  {id:4, text:"Pemateri 4: Validitas", dipilih:false, oleh:""},
+  {id:5, text:"Pemateri 5: Reliabilitas", dipilih:false, oleh:""}
+];
+
+function masuk(){
+  let nama = document.getElementById("nama").value;
+  if(nama === ""){
+    alert("Isi nama dulu!");
+    return;
+  }
+  namaUser = nama;
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("timerSection").classList.remove("hidden");
+  startTimer();
+}
+
+function startTimer(){
+  let x = setInterval(function(){
+    let sekarang = new Date().getTime();
+    let jarak = waktuBuka - sekarang;
+
+    if(jarak <= 0){
+      clearInterval(x);
+      document.getElementById("timerSection").classList.add("hidden");
+      tampilVoting();
+    } else {
+      let jam = Math.floor(jarak / (1000 * 60 * 60));
+      let menit = Math.floor((jarak % (1000 * 60 * 60)) / (1000 * 60));
+      let detik = Math.floor((jarak % (1000 * 60)) / 1000);
+
+      document.getElementById("timer").innerText = 
+        jam + " jam " + menit + " menit " + detik + " detik";
+    }
+  },1000);
+}
+
+function tampilVoting(){
+  document.getElementById("voting").classList.remove("hidden");
+  renderOpsi();
+}
+
+function renderOpsi(){
+  let container = document.getElementById("opsi");
+  container.innerHTML = "";
+
+  data.forEach(item => {
+    let btn = document.createElement("button");
+    if(item.dipilih){
+      btn.innerText = item.text + " (Dipilih oleh: " + item.oleh + ")";
+      btn.disabled = true;
+    } else {
+      btn.innerText = item.text;
+      btn.onclick = () => pilih(item.id);
+    }
+    container.appendChild(btn);
+  });
+}
+
+function pilih(id){
+  let sudahPilih = data.some(d => d.oleh === namaUser);
+  if(sudahPilih){
+    alert("Kamu sudah memilih!");
+    return;
+  }
+
+  let item = data.find(d => d.id === id);
+  if(item.dipilih){
+    alert("Sudah diambil orang lain!");
+    return;
+  }
+
+  item.dipilih = true;
+  item.oleh = namaUser;
+
+  renderOpsi();
+  cekSelesai();
+}
+
+function cekSelesai(){
+  let semua = data.every(d => d.dipilih);
+  if(semua){
+    tampilHasil();
+  }
+}
+
+function tampilHasil(){
+  document.getElementById("voting").classList.add("hidden");
+  document.getElementById("hasil").classList.remove("hidden");
+
+  let list = document.getElementById("hasilList");
+  list.innerHTML = "";
+
+  data.forEach(d => {
+    let li = document.createElement("li");
+    li.innerText = d.text + " - dipilih oleh " + d.oleh;
+    list.appendChild(li);
+  });
+}
+</script>
+
+</body>
+</html>
